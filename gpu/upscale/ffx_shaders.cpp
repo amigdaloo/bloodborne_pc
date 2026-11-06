@@ -21,9 +21,6 @@
 #include "bbgpu/shaders/ffx_of_v5_fast.h"
 #include "bbgpu/shaders/ffx_of_v5_hdr_fast.h"
 
-extern "C" bool (*ffxVkShaderOverride)(uint32_t effect, uint32_t pass, uint32_t permutationOptions,
-                                       const uint32_t** words, size_t* size);
-
 namespace FfxShaders {
 
 namespace {
@@ -84,6 +81,14 @@ bool Override(uint32_t effect, uint32_t pass, uint32_t options, const uint32_t**
 }
 
 } // namespace
+
+// The FFX Vulkan backend's shader-override hook, defined here (the FFX backend of the SDK the
+// port runs keeps its packaged passes behind it; the port is the host that installs the pass
+// builders made in this tree, the SDK's GLSL with its resources and bindings unchanged, the
+// changes making them faster on the GPUs the port runs on). Installed with Install() before the
+// frame generation context's pipelines are made.
+extern "C" bool (*ffxVkShaderOverride)(uint32_t effect, uint32_t pass, uint32_t permutationOptions,
+                                    const uint32_t** words, size_t* size) = &Override;
 
 void Install() {
     if (bb_env_off("BB_FFX_OWN_SHADERS")) {

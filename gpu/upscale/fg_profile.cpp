@@ -11,8 +11,6 @@
 
 #include "vulkan/instance.h"
 
-extern "C" void (*ffxVkJobMark)(uint32_t x, uint32_t y, uint32_t z);
-
 namespace FgProfile {
 
 namespace {
@@ -46,6 +44,11 @@ void JobMark(uint32_t x, uint32_t y, uint32_t z) {
     std::snprintf(name, sizeof(name), "job %02zu (%ux%ux%u)", state.names[state.slot].size(), x, y, z);
     Mark(name);
 }
+
+// The FFX Vulkan backend's job hook, defined here (the FFX backend of the SDK the port runs keeps
+// its packaged passes behind it; the port is the host that marks the frame generation jobs it
+// records). Installed with Begin() before the job is dispatched.
+extern "C" void (*ffxVkJobMark)(uint32_t x, uint32_t y, uint32_t z) = &JobMark;
 
 void Collect(u32 slot) {
     auto& names = state.names[slot];

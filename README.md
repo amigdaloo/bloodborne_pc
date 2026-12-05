@@ -546,3 +546,54 @@ Sarxzer (#347 French), whp199 (#210, #211, #214, #342, #343), DominickCobb-rs (#
 noelmiller (#235), Obrikash (#140), Aryxa (#137), ArenaMMORPG (#352/#353), guutol (trophies),
 redditor69 (GT-VBAO), SrShadowy and Teefpyre (engine and BBSC fixes from SrShadowy's fork), and
 the players who sent their shader caches and logs.
+
+## My setup — how I run it (this fork)
+
+**Hardware: a laptop** — GIGABYTE **AERO 15 XC**, hybrid graphics (NVIDIA offload via `prime-run`):
+
+| Part | Spec |
+|---|---|
+| Chassis | Laptop (GIGABYTE AERO 15 XC) |
+| CPU | Intel Core **i7-10870H**, 8 cores / 16 threads, 2.20 GHz base |
+| RAM | 32 GB |
+| GPU | NVIDIA **GeForce RTX 3070 Laptop GPU**, 8 GB GDDR6 VRAM, max mem clock 6001 MHz (notebook chip; hybrid graphics with an iGPU) |
+| GPU driver | NVIDIA Linux **620.85.02** (as measured; changes with system updates) |
+| OS | Arch Linux, kernel 7.3.6, Vulkan on the discrete GPU |
+| Display | 2560×1440 output (see `output_res` below) |
+
+**Build** (PGO on, profile kept in `pgo/`, gitignored): `BB_PGO=use bash build.sh`
+
+**Launch** (own dump at `/mnt/hdd/Games/Bloodborne/CUSA03173`, user data in `user/`):
+
+```sh
+BB_GAME_DIR=/mnt/hdd/Games/Bloodborne/CUSA03173 \
+BB_USER_DIR=/mnt/hdd/bbport/user \
+BB_FPS=uncap BB_FPS_LIMIT=0 \
+prime-run bash /mnt/hdd/bbport/run.sh
+```
+
+`prime-run` runs the process on the discrete NVIDIA GPU (PRIME offload on a hybrid laptop).
+`bbport.ini` here is gitignored and not committed; my current working settings:
+
+**Quality / frame rate** (`/mnt/hdd/bbport/bbport.ini`, `run.sh` `BB_FPS=uncap`, `BB_FPS_LIMIT=0`):
+
+| Setting | Value |
+|---|---|
+| Output resolution | `output_res=2560x1440` |
+| Upscaler | `upscaler=dlss`, `preset=1` (DLSS Quality-style; scene renders at ~1704×960) |
+| Sharpening | `sharpen=1`, `sharpness=1.00` |
+| Frame generation | `frame_generation=fsr3`, `frame_generation_multiplier=2` (**FSR 3.1 FG ×2**; RTX 3070 has no DLSS FG, needs RTX 40+) |
+| Frame rate | **uncapped** (`BB_FPS=uncap`, `BB_FPS_LIMIT=0`; vblank hook, frames shown at once) |
+| Low latency | `low_latency=on` |
+| Ambient occlusion | `vbao=1` (VBAO on; `effect_ssao=1`) |
+| Anti-aliasing | `anti_aliasing=auto`, `effect_game_aa=0`, `jitter=1` |
+| Shadows / SSR / bloom / motion blur / DoF / chromatic aberration | `effect_dynamic_shadows=1`, `effect_ssr=0`, `effect_bloom=0`, `effect_motion_blur=0`, `effect_dof=0`, `effect_chromatic_aberration=0` |
+| Model detail | `model_lod=0`, `texture_quality=auto`, `light_grid_opt=0` |
+| FPS display | `show_fps=1` |
+| Other | `skip_intro=1`, `aspect_ratio=auto`, `live_resolution=0`, `mouse_look=1` |
+
+Performance build/runtime already in use: PGO (`BB_PGO=use`), shader precompile + on-disk
+pipeline cache, and 0.7's defaults (occlusion intervals, constant-ring dedup, copy filter,
+auto draw-prep workers). Result on my machine at launch: `Output 2560x1440: scene 1704x960`,
+`DLSS: ready`, FSR 3.1 FG on. `bbport.ini`, `out/`, `user/`, `pgo/`, shader caches and saves
+are local only and not part of this commit.
